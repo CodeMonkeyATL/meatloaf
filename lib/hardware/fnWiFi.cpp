@@ -897,6 +897,8 @@ void WiFiManager::_wifi_event_handler(void *arg, esp_event_base_t event_base,
             // the failure to it rather than trying the stored list.
             if (pFnWiFi->_joining)
             {
+                Debug_printf("WiFi join: disconnected, reason %d\r\n",
+                             event_data ? ((wifi_event_sta_disconnected_t *)event_data)->reason : -1);
                 if (pFnWiFi->_scan_in_progress == false && pFnWiFi->_reconnect_attempts < connection_attempts)
                 {
                     pFnWiFi->_reconnect_attempts++;
@@ -1115,6 +1117,10 @@ void WiFiManager::write_stored(const std::vector<std::pair<std::string, std::str
 
 int WiFiManager::join(const std::string &ssid, const std::string &password, bool save, uint32_t timeout_ms)
 {
+    // Disabled is a choice the user made: don't turn WiFi back on behind it.
+    if (!Config.get_wifi_enabled())
+        return ESP_ERR_INVALID_STATE;
+
     if (!_started)
         start();
 
