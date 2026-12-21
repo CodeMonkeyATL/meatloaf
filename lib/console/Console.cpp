@@ -357,6 +357,7 @@ namespace ESP32Console
         registerCommand(getScanCommand());
         registerCommand(getConnectCommand());
         registerCommand(getDisconnectCommand());
+        registerCommand(getWiFiCommand());
 #ifndef MIN_CONFIG
         registerCommand(getWsCommand());
 #endif
