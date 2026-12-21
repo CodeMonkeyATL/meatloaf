@@ -540,7 +540,9 @@ int WiFiManager::remove_duplicate_scan_results(wifi_ap_record_t scan_records[], 
 
 int WiFiManager::get_scan_result(uint8_t index, char ssid[32], uint8_t *rssi, uint8_t *channel, char bssid[18], uint8_t *encryption)
 {
-    if (index > _scan_record_count)
+    // >=: index == count read past the list (and dereferenced a null
+    // pointer when there had been no scan).
+    if (index >= _scan_record_count)
         return -1;
 
     wifi_ap_record_t *ap = &_scan_records[index];
