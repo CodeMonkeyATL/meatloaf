@@ -398,6 +398,8 @@ uint8_t IECFileDevice::read()
 
 uint8_t IECFileDevice::read(uint8_t *buffer, uint8_t bufferSize)
 {
+  processPending();
+
   uint8_t res = 0;
 
   // get data from our own 2-byte buffer (if any)
@@ -431,16 +433,7 @@ int8_t IECFileDevice::canWrite()
 #endif
 
   // see comment in IECFileDevice constructor
-  if( !m_canServeATN )
-    {
-      // for IFD_OPEN, fileTask() resets the channel to 0xFF which is a problem when we call it from
-      // here because we have already received the TALK after the UNLISTEN that
-      // initiated the OPEN and so m_channel will not be set again => remember and restore it here
-      if( m_cmd==IFD_OPEN )
-        { uint8_t c = m_channel; fileTask(); m_channel = c; }
-      else
-        fileTask();
-    }
+  processPending();
 
   if( m_channel == 15 || m_opening )
     {
@@ -663,6 +656,26 @@ void IECFileDevice::emptyWriteBuffer()
 void IECFileDevice::clearReadBuffer(uint8_t channel)
 {
   if( channel<16 ) m_readBufferLen[channel] = 0;
+}
+
+
+// Run a command queued by listen()/unlisten() (OPEN, CLOSE, WRITE, EXEC).
+//
+// The bus loop normally runs fileTask() from task() and canWrite()/canRead().
+// A session loader owns the bus and calls listen()/write()/unlisten()/talk()/
+// read() directly, so the bus loop does not run while it works and a queued
+// OPEN never reaches the drive: the following read then answers "attempt to
+// read from unopened channel". Run the queued command here instead, keeping
+// the channel the caller has selected because fileTask() clears m_channel.
+void IECFileDevice::processPending()
+{
+  // IFD_EXEC is the command that started this session: the bus task is still
+  // inside fileTask() for it, so running it again here would recurse.
+  if( m_cmd==IFD_NONE || m_cmd==IFD_EXEC ) return;
+
+  uint8_t c = m_channel;
+  fileTask();
+  m_channel = c;
 }
 
 
