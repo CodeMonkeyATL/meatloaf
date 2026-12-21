@@ -1062,9 +1062,10 @@ std::vector<WiFiManager::stored_wifi> WiFiManager::match_stored_with_network_wif
 void WiFiManager::store_wifi(std::string ssid, std::string password)
 {
     // The new network becomes current. The old current one goes to the top of
-    // the stored list, unless it is the same network. Either name is removed
-    // from the rest of the list first, so the list never holds an SSID twice
-    // (it used to collect the old current network again on every change).
+    // the stored list, unless it is the same network. The new network and any
+    // repeat are dropped from the rest of the list, so it never holds an SSID
+    // twice (it used to collect the old current network again on every
+    // change); of repeats, the first one (tried first) is kept.
     std::string old_ssid = Config.get_wifi_ssid();
     std::vector<std::pair<std::string, std::string>> stored;
     if (Config.have_wifi_info() && old_ssid != ssid)
@@ -1075,7 +1076,8 @@ void WiFiManager::store_wifi(std::string ssid, std::string password)
         if (!Config.get_wifi_stored_enabled(i))
             continue;
         std::string s = Config.get_wifi_stored_ssid(i);
-        if (s.empty() || s == ssid || s == old_ssid)
+        if (s.empty() || s == ssid ||
+            std::any_of(stored.begin(), stored.end(), [&](const std::pair<std::string, std::string> &n) { return n.first == s; }))
             continue;
         stored.push_back({s, Config.get_wifi_stored_passphrase(i)});
     }
