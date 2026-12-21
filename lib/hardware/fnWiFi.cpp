@@ -59,7 +59,9 @@ void WiFiManager::stop()
     // Stopping twice aborted: esp_wifi_disconnect() answers
     // ESP_ERR_WIFI_NOT_STARTED and ESP_ERROR_CHECK rebooted the board.
     if (!_started)
+    {
         return;
+    }
 
     // Stop services
     if (_connected)
@@ -902,7 +904,9 @@ void WiFiManager::_wifi_event_handler(void *arg, esp_event_base_t event_base,
                     esp_wifi_connect();
                 }
                 else
+                {
                     pFnWiFi->_join_failed = true;
+                }
                 break;
             }
 
@@ -1069,16 +1073,22 @@ void WiFiManager::store_wifi(std::string ssid, std::string password)
     std::string old_ssid = Config.get_wifi_ssid();
     std::vector<std::pair<std::string, std::string>> stored;
     if (Config.have_wifi_info() && old_ssid != ssid)
+    {
         stored.push_back({old_ssid, Config.get_wifi_passphrase()});
+    }
 
     for (int i = 0; i < MAX_WIFI_STORED; i++)
     {
         if (!Config.get_wifi_stored_enabled(i))
+        {
             continue;
+        }
         std::string s = Config.get_wifi_stored_ssid(i);
         if (s.empty() || s == ssid ||
             std::any_of(stored.begin(), stored.end(), [&](const std::pair<std::string, std::string> &n) { return n.first == s; }))
+        {
             continue;
+        }
         stored.push_back({s, Config.get_wifi_stored_passphrase(i)});
     }
     write_stored(stored);
@@ -1114,7 +1124,9 @@ void WiFiManager::write_stored(const std::vector<std::pair<std::string, std::str
 int WiFiManager::join(const std::string &ssid, const std::string &password, bool save, uint32_t timeout_ms)
 {
     if (!_started)
+    {
         start();
+    }
 
     // Stop whatever the station is doing, connected or still trying, before
     // giving it new settings. A connect while an earlier one was still
@@ -1131,7 +1143,9 @@ int WiFiManager::join(const std::string &ssid, const std::string &password, bool
     // The disconnect event normally did this; don't count the old
     // connection as the new one if it hasn't arrived yet.
     if (_connected)
+    {
         handle_station_stop();
+    }
 
     int e = connect(ssid.c_str(), password.c_str());
     if (e == ESP_OK)
@@ -1150,7 +1164,9 @@ int WiFiManager::join(const std::string &ssid, const std::string &password, bool
     if (e == ESP_OK)
     {
         if (save)
+        {
             store_wifi(ssid, password);
+        }
         return ESP_OK;
     }
 
@@ -1161,7 +1177,9 @@ int WiFiManager::join(const std::string &ssid, const std::string &password, bool
     fnSystem.delay(500);
     _disconnecting = false;
     if (Config.have_wifi_info())
+    {
         connect();
+    }
     return e;
 }
 
@@ -1187,13 +1205,17 @@ std::vector<std::string> WiFiManager::saved_networks()
 {
     std::vector<std::string> networks;
     if (Config.have_wifi_info())
+    {
         networks.push_back(Config.get_wifi_ssid());
+    }
     for (int i = 0; i < MAX_WIFI_STORED; i++)
     {
         std::string s = Config.get_wifi_stored_ssid(i);
         if (Config.get_wifi_stored_enabled(i) && !s.empty() &&
             std::find(networks.begin(), networks.end(), s) == networks.end())
+        {
             networks.push_back(s);
+        }
     }
     return networks;
 }
@@ -1215,7 +1237,9 @@ int WiFiManager::forget(const std::string &ssid)
     for (int i = 0; i < MAX_WIFI_STORED; i++)
     {
         if (!Config.get_wifi_stored_enabled(i))
+        {
             continue;
+        }
         std::string s = Config.get_wifi_stored_ssid(i);
         if (s == ssid)
         {
