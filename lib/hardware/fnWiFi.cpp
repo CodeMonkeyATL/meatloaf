@@ -545,7 +545,9 @@ int WiFiManager::get_scan_result(uint8_t index, char ssid[32], uint8_t *rssi, ui
     // >=: index == count read past the list (and dereferenced a null
     // pointer when there had been no scan).
     if (index >= _scan_record_count)
+    {
         return -1;
+    }
 
     wifi_ap_record_t *ap = &_scan_records[index];
 
@@ -1129,7 +1131,9 @@ int WiFiManager::join(const std::string &ssid, const std::string &password, bool
 {
     // Disabled is a choice the user made: don't turn WiFi back on behind it.
     if (!Config.get_wifi_enabled())
+    {
         return ESP_ERR_INVALID_STATE;
+    }
 
     if (!_started)
     {
