@@ -426,7 +426,9 @@ static int wifiScan()
         char ssid[MAX_SSID_LEN + 1] = {};
         uint8_t rssi = 0;
         if (fnWiFi.get_scan_result(i, ssid, &rssi) != 0)
+        {
             continue;
+        }
         uint8_t crc = esp_crc8_le(0, (uint8_t *)ssid, strlen(ssid));
         Serial.printf("[%03d] %4d dBm  %s\r\n", crc, (int8_t)rssi, ssid);
     }
@@ -440,7 +442,9 @@ static std::string wifiScanName(const char *arg)
     std::string name = arg;
     std::string unused;
     if (fnWiFi.saved_password(name, unused))
+    {
         return name;
+    }
 
     char *end = nullptr;
     long n = strtol(arg, &end, 10);
@@ -448,7 +452,9 @@ static std::string wifiScanName(const char *arg)
     {
         std::string found = fnWiFi.get_network_name_by_crc8((uint8_t)n);
         if (!found.empty())
+        {
             return found;
+        }
     }
     return name;
 }
@@ -479,11 +485,17 @@ static int wifiConnect(int argc, char **argv)
     {
         ssid = wifiScanName(argv[2]);
         if (argc == 4)
+        {
             password = argv[3];
+        }
         else if (fnWiFi.saved_password(ssid, password))
+        {
             Serial.printf("Using the saved password.\r\n");
+        }
         else
+        {
             Serial.printf("No password: joining as an open network.\r\n");
+        }
     }
 
     if (ssid.empty() || ssid.length() > MAX_SSID_LEN || password.length() > MAX_PASSPHRASE_LEN)
@@ -509,7 +521,9 @@ static int wifiConnect(int argc, char **argv)
 
     Serial.printf("Could not connect to \"%s\". Nothing saved.\r\n", ssid.c_str());
     if (Config.have_wifi_info())
+    {
         Serial.printf("Going back to \"%s\".\r\n", Config.get_wifi_ssid().c_str());
+    }
     notify_activity("wifi", "failed", ssid);
     return EXIT_FAILURE;
 }
@@ -517,7 +531,9 @@ static int wifiConnect(int argc, char **argv)
 static int wifiDisconnect()
 {
     if (fnWiFi.started())
+    {
         fnWiFi.stop();
+    }
     notify_activity("wifi", "disconnected");
     Serial.printf("Disconnected. Settings kept: \"wifi connect\" reconnects.\r\n");
     return EXIT_SUCCESS;
@@ -528,9 +544,13 @@ static int wifiEnable(bool enable)
     Config.store_wifi_enabled(enable);
     Config.save();
     if (enable && !fnWiFi.started())
+    {
         fnWiFi.start();
+    }
     else if (!enable && fnWiFi.started())
+    {
         fnWiFi.stop();
+    }
     notify_activity("wifi", enable ? "enabled" : "disabled");
     Serial.printf("WiFi %s.\r\n", enable ? "enabled" : "disabled");
     return EXIT_SUCCESS;
@@ -579,29 +599,47 @@ static int wifiForget(int argc, char **argv)
     notify_activity("wifi", "forgot", ssid);
     Serial.printf("Forgot \"%s\".\r\n", ssid.c_str());
     if (was_current)
+    {
         Serial.printf("No network is saved now. The connection stays until \"wifi disconnect\" or a reboot.\r\n");
+    }
     return EXIT_SUCCESS;
 }
 
 static int wifi(int argc, char **argv)
 {
     if (argc < 2)
+    {
         return wifiStatus();
+    }
 
     if (strcmp(argv[1], "scan") == 0)
+    {
         return wifiScan();
+    }
     else if (strcmp(argv[1], "connect") == 0)
+    {
         return wifiConnect(argc, argv);
+    }
     else if (strcmp(argv[1], "disconnect") == 0)
+    {
         return wifiDisconnect();
+    }
     else if (strcmp(argv[1], "enable") == 0)
+    {
         return wifiEnable(true);
+    }
     else if (strcmp(argv[1], "disable") == 0)
+    {
         return wifiEnable(false);
+    }
     else if (strcmp(argv[1], "list") == 0)
+    {
         return wifiList();
+    }
     else if (strcmp(argv[1], "forget") == 0)
+    {
         return wifiForget(argc, argv);
+    }
 
     Serial.printf("%s", WIFI_USAGE);
     return EXIT_FAILURE;
@@ -623,7 +661,9 @@ static int connect(int argc, char **argv)
     for (int i = 1; i < argc && wargc < 5; i++)
         wargv[wargc++] = argv[i];
     if (argc > 3)
+    {
         wargc = 5; // too many: let wifiConnect say so
+    }
     return wifiConnect(wargc, wargv);
 }
 
