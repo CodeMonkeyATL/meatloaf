@@ -560,8 +560,10 @@ static int wifiList()
     }
     bool have_current = Config.have_wifi_info();
     for (size_t i = 0; i < networks.size(); i++)
+    {
         Serial.printf("%2u  %s%s\r\n", (unsigned)(i + 1), networks[i].c_str(),
                       (i == 0 && have_current) ? "  (current)" : "");
+    }
     return EXIT_SUCCESS;
 }
 
@@ -653,7 +655,9 @@ static int connect(int argc, char **argv)
     char *wargv[5] = { (char *)"wifi", (char *)"connect", nullptr, nullptr, nullptr };
     int wargc = 2;
     for (int i = 1; i < argc && wargc < 5; i++)
+    {
         wargv[wargc++] = argv[i];
+    }
     if (argc > 3)
     {
         wargc = 5; // too many: let wifiConnect say so
