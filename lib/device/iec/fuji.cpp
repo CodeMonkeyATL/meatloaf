@@ -665,7 +665,9 @@ void iecFuji::wifi_basic()
             // A shifted space (PETSCII $A0, easy to type while holding SHIFT
             // in an SSID) arrives as U+00A0: take it as a space.
             for (size_t p = a.find("\xC2\xA0"); p != std::string::npos; p = a.find("\xC2\xA0", p + 1))
+            {
                 a.replace(p, 2, " ");
+            }
             args.push_back(mstr::urlDecode(a, false));
         }
     }
