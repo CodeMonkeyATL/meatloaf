@@ -628,11 +628,11 @@ void iecFuji::net_scan_networks_basic()
 // console's "wifi"; the work is in WiFiManager. Every answer starts with a
 // status number, as the DOS's does, so a program reads it with
 // INPUT#15,E,... : 0 = ok, 1 = bad command or arguments, 2 = no such network,
-// 3 = could not connect, 4 = WiFi is off. Answers are PETSCII; "%2C" in an
+// 3 = could not connect, 4 = WiFi is disabled. Answers are PETSCII; "%2C" in an
 // argument is a comma.
 void iecFuji::wifi_basic()
 {
-    enum { WIFI_OK = 0, WIFI_BAD_ARGS = 1, WIFI_NOT_FOUND = 2, WIFI_NOT_CONNECTED = 3, WIFI_OFF = 4 };
+    enum { WIFI_OK = 0, WIFI_BAD_ARGS = 1, WIFI_NOT_FOUND = 2, WIFI_NOT_CONNECTED = 3, WIFI_DISABLED = 4 };
 
     auto answer = [&](int code, const std::string &fields) {
         response = mstr::toPETSCII2(std::to_string(code) + "," + fields);
@@ -655,13 +655,19 @@ void iecFuji::wifi_basic()
     command = util_remove_spaces(command);
     std::vector<std::string> args;
     if (comma != std::string::npos)
-        for (const std::string &a : util_tokenize(rest.substr(comma + 1), ','))
+        for (std::string a : util_tokenize(rest.substr(comma + 1), ','))
+        {
+            // A shifted space (PETSCII $A0, easy to type while holding SHIFT
+            // in an SSID) arrives as U+00A0: take it as a space.
+            for (size_t p = a.find("\xC2\xA0"); p != std::string::npos; p = a.find("\xC2\xA0", p + 1))
+                a.replace(p, 2, " ");
             args.push_back(mstr::urlDecode(a, false));
+        }
 
     if (command.empty())
     {
         // WIFI: status, five fields whatever the state.
-        std::string state = !fnWiFi.started() ? "off" : (fnWiFi.connected() ? "connected" : "disconnected");
+        std::string state = !Config.get_wifi_enabled() ? "disabled" : (fnWiFi.connected() ? "connected" : "disconnected");
         std::string ssid = Config.get_wifi_ssid();
         std::string ip = "0.0.0.0";
         int8_t rssi = 0;
@@ -675,8 +681,10 @@ void iecFuji::wifi_basic()
     }
     else if (command == "scan")
     {
+        if (!Config.get_wifi_enabled())
+            return answer(WIFI_DISABLED, "wifi is disabled");
         if (!fnWiFi.started())
-            return answer(WIFI_OFF, "wifi is off");
+            return answer(WIFI_NOT_CONNECTED, "wifi is disconnected");
         if (args.empty())
             return answer(WIFI_OK, std::to_string(fnWiFi.scan_networks()));
 
@@ -709,6 +717,8 @@ void iecFuji::wifi_basic()
         if (args.size() > 2 || ssid.empty() || ssid.length() > MAX_SSID_LEN || password.length() > MAX_PASSPHRASE_LEN)
             return answer(WIFI_BAD_ARGS, "bad ssid or password");
 
+        if (!Config.get_wifi_enabled())
+            return answer(WIFI_DISABLED, "wifi is disabled");
         if (fnWiFi.join(ssid, password) != ESP_OK)
             return answer(WIFI_NOT_CONNECTED, "could not connect");
         answer(WIFI_OK, "connected," + ssid + "," + fnSystem.Net.get_ip4_address_str());
