@@ -950,7 +950,7 @@ void test_phonebook_lists_in_numeric_order(void)
     TEST_ASSERT_EQUAL_STRING("10", all[2].number.c_str());
 }
 
-#include "../../../lib/meatloaf/network/telnet/telnet_filter.cpp"
+#include "../../../lib/meatloaf/network/telnet/telnet_filter.h"
 
 // ------------------------------------------------------------- telnet_filter
 
