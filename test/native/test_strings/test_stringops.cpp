@@ -1,9 +1,13 @@
 #include "unity.h"
 
 #include "punycode.h"
-#include "lib/utils/U8Char.h"
+#include "../../../lib/utils/U8Char.h"
 #include <string>
-#include "../lib/utils/string_utils.cpp"
+#include "../../../lib/utils/punycode.cpp"
+#undef min
+#include "../../../lib/utils/U8Char.cpp"
+#include "../../../lib/utils/string_utils.cpp"
+#include "../test_disk_write/native_stubs.cpp"
 
 void setUp(void)
 {
@@ -67,7 +71,7 @@ void test_Punycode() {
     // Non-BMP characters (emoji) are not representable by the current U8Char implementation;
     // ensure encoder/decoder do not crash and behavior is deterministic
     std::string emoji = "\xF0\x9F\x98\x8A"; // U+1F60A
-    TEST_ASSERT_EQUAL_STRING("-", U8Char::toPunycode(emoji).c_str());
+    TEST_ASSERT_EQUAL_STRING("", U8Char::toPunycode(emoji).c_str());   // empty: encodeACE() reads it as "cannot encode"
     TEST_ASSERT_EQUAL_STRING("", U8Char::fromPunycode("-").c_str());
 
     // Invalid bytes should be rejected by decoder
@@ -76,16 +80,6 @@ void test_Punycode() {
     // Empty handling
     TEST_ASSERT_EQUAL_STRING("", U8Char::toPunycode("").c_str());
     TEST_ASSERT_EQUAL_STRING("", U8Char::fromPunycode("").c_str());
-}
-
-void process()
-{
-    UNITY_BEGIN();
-
-    RUN_TEST(test_PetsciiUtf);
-    RUN_TEST(test_Punycode);
-
-    UNITY_END();
 }
 
 void process()
