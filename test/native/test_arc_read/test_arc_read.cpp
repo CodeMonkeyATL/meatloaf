@@ -175,7 +175,7 @@ void test_every_entry_decompresses_with_a_valid_checksum(void)
 
             bool expected_bad = false;
             for (size_t k = 0; k < sizeof(KNOWN_BAD) / sizeof(KNOWN_BAD[0]); k++)
-                if (std::string(KNOWN_BAD[k].data/media) == CORPUS[i] &&
+                if (std::string(KNOWN_BAD[k].archive) == CORPUS[i] &&
                     std::string(KNOWN_BAD[k].entry) == stored)
                     expected_bad = true;
 
