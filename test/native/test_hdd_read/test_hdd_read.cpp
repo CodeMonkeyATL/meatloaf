@@ -393,7 +393,7 @@ void test_resolve_entry_beats_partition_name(void)
     TEST_ASSERT_EQUAL_STRING("C64OS", rest.c_str());
     TEST_ASSERT_EQUAL_UINT8(1, p->number);              // the selection applies
 
-    p = hddResolvePartitionIn(img, "GAMES/X", &rest, &explicit_part, isEntry);
+    p = hddResolvePartitionIn(img, "games/X", &rest, &explicit_part, isEntry);   // UTF-8, as paths arrive; GAMES is PETSCII
     TEST_ASSERT_TRUE(explicit_part);                     // no entry GAMES: partition
     TEST_ASSERT_EQUAL_UINT8(2, p->number);
     TEST_ASSERT_EQUAL_STRING("X", rest.c_str());
@@ -542,11 +542,13 @@ int main(int argc, char** argv)
     RUN_TEST(test_containerOf_finds_the_hdd_component);
     RUN_TEST(test_resolve_entry_beats_partition_name);
 
+    // .data/media/ is gitignored, so the sample images are only present on
+    // machines that have them: run their tests only then. (TEST_IGNORE_MESSAGE
+    // here, outside a test, longjmps into a finished RUN_TEST and the tests
+    // below ran anyway, failing for want of the images.)
     if (!imageAvailable())
     {
-        // .data/media/ is gitignored, so the sample image is only present on
-        // machines that have it. Skip rather than fail.
-        TEST_IGNORE_MESSAGE("sample image .data/media/hdd/ide20201227.hdd not present");
+        printf("sample image .data/media/hdd/ide20201227.hdd not present: its tests are not run\n");
         return UNITY_END();
     }
 
