@@ -44,3 +44,10 @@ if env.subst("$PIOTEST_RUNNING_NAME") == "native/test_cast_hap":
                          os.path.join(LIB, s)) for s in SOURCES]
     lib = env.StaticLibrary(os.path.join("$BUILD_DIR", "mbedtls_host", "mbedtls_host"), objs)
     env.Prepend(LIBS=[lib])
+
+# test_cast needs only mbedTLS's headers: cast_adb.cpp reads its error codes
+# (adbKeyParseNoMemory), but calls nothing in the library.
+if env.subst("$PIOTEST_RUNNING_NAME") == "native/test_cast":
+    INC = os.path.join(env.subst("$PROJECT_PACKAGES_DIR"), "framework-espidf",
+                       "components", "mbedtls", "mbedtls", "include")
+    env.Append(BUILD_FLAGS=["-I" + INC])

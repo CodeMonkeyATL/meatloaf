@@ -19,7 +19,10 @@
 // is C; wrapped extern "C" so the C++ test build links it unmangled.
 extern "C" {
 #include "../../../components/monocypher/monocypher.c"
+// Both Monocypher files have a static hash_reduce(); one translation unit needs them apart.
+#define hash_reduce hash_reduce_ed25519
 #include "../../../components/monocypher/monocypher-ed25519.c"
+#undef hash_reduce
 }
 #include "../../../lib/meatloaf/service/cast/cast_hap_crypto.cpp"
 #include "../../../lib/meatloaf/service/cast/cast_hap_srp.cpp"
